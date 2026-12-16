@@ -1,0 +1,56 @@
+# wget-rust -- rayylee/mwget at 33d8f90e6c489b6c19dc47f5fa0cfcc4040da8df (v1.2.0), built as a
+# PseudoBSD package (the command `wget` is an alias for it). Cargo.toml.orig is upstream's manifest;
+# README.md lists every local change. License: GPL-3.0-only, the license text upstream ships (its
+# LICENSE file, also GitHub's reading); upstream's own Cargo.toml says LGPL-3.0-only.
+# It does not link the psshd crate, only the ps5-std-rt runtime glue from the psshd submodule.
+
+[package]
+name = "wget-rust"
+version = "1.2.0"
+edition = "2024"
+description = "A multi-threaded wget implementation in Rust"
+license = "GPL-3.0-only"
+
+[lib]
+name = "mwget"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wget-rust"
+path = "src/main.rs"
+
+[dependencies]
+# Local change: upstream says features = ["full"]. This is the set mwget uses (main, spawn,
+# sync::{Mutex,Semaphore}, time and net::lookup_host); it is also psshd's own tokio set, kept so the
+# PS5 build resolves tokio the way psshd does.
+tokio = { version = "1.53", features = ["rt-multi-thread", "net", "io-util", "time", "macros", "sync"] }
+# Local change: upstream says features = ["stream", "rustls"], which in reqwest 0.13 means
+# aws-lc-rs (aws-lc-sys fails to compile for the PS5) plus the platform certificate store.
+# `rustls-no-provider` leaves the provider to src/tls_roots.rs (rustls over ring, webpki-roots).
+reqwest = { version = "0.13", features = ["stream", "rustls-no-provider"], default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+clap = { version = "4.6", features = ["derive"] }
+url = "2.5"
+thiserror = "2.0"
+futures = "0.3"
+chrono = "0.4"
+crossterm = "0.29"
+scraper = "0.27"
+
+[target.'cfg(target_vendor = "sie")'.dependencies]
+# PS5 only: the std runtime glue, from the `psshd` submodule (run tools/lane-setup.sh first; cargo
+# reads this manifest on every build, host included). src/main.rs names it (`use ps5_std_rt as _`).
+ps5-std-rt = { path = "psshd/vendor/ps5-rust/crates/ps5-std-rt" }
+
+# target_vendor "sie" is the PS5 target; stable rustc's check-cfg does not list it.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_vendor, values("sie"))'] }
+
+# Seeded from psshd's own [profile.release] (a dependency's profile does not apply to the crate
+# that depends on it). panic = "abort" matches the PS5 target spec.
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"

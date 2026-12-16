@@ -1,0 +1,9 @@
+{
+  "name": "wget-rust",
+  "version": "1.2.0",
+  "comment": "Multi-threaded wget clone (wget-rust, an mwget port)",
+  "desc": "wget-rust is a port of mwget, a multi-threaded wget implementation in Rust, for PseudoBSD and FreeBSD, with TLS over rustls and ring and compiled-in root certificates. The binary is named wget-rust; the wget command is an alias installed by the package.",
+  "maintainer": "maintainers@pseudobsd.invalid",
+  "www": "https://github.com/pseudobsd/wget-rust.git",
+  "licenses": ["GPL-3.0-only"]
+}
